@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>مين قدّها؟</title>
-<meta name="claude:search" content="لعبة مسابقات وأسئلة عربية لفريقين على لوحة فئات ونقاط (Arabic trivia quiz board game, Jeopardy style). يختار اللاعبون 6 فئات من أكثر من 50 فئة منها قسم كامل عن الأردن، ويجاوبون على أسئلة 200 و400 و600 مع مؤقت ووسائل مساعدة. تصميم أحمر بنقشة الشماغ مع لون أخضر وأسود للفريقين.">
+<meta name="claude:search" content="لعبة مسابقات وأسئلة عربية لفريقين على لوحة فئات ونقاط (Arabic trivia quiz board game, Jeopardy style). يختار اللاعبون 6 فئات من أكثر من 50 فئة منها قسم كامل عن الأردن، ويجاوبون على أسئلة 200 و400 و600 مع مؤقت ووسائل مساعدة. رمز QR يحوّل الموبايل إلى ماوس لمس للتحكم بالشاشة. تصميم أحمر بنقشة الشماغ مع لون أخضر وأسود للفريقين.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/lalezar@5.3.1/arabic-400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/lalezar@5.3.1/latin-400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/tajawal@5.3.0/arabic-500.css">
@@ -96,13 +97,121 @@ main{max-width:1180px;margin:auto;padding:16px 16px 40px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.top b{font:400 26px/1 Lalezar,sans-serif;background:#fff;color:var(--red);border-radius:8px;padding:8px 12px 2px}
 .msg{background:#fff;color:var(--ink);border-radius:12px;padding:14px;margin:12px auto;max-width:640px;text-align:center;font-weight:700}
 dialog{border:0;border-radius:16px;padding:20px;max-width:340px;color:var(--ink);text-align:center}dialog::backdrop{background:#0009}dialog .row{justify-content:center;margin-top:14px}dialog .cta{background:var(--red);font-size:19px;min-height:48px}
+/* مؤشر الموبايل على الشاشة */
+#cur{position:fixed;inset:auto;left:0;top:0;margin:0;padding:0;border:0;background:none;overflow:visible;pointer-events:none;width:44px;height:44px;z-index:99}
+#cur svg{display:block;width:44px;height:44px;filter:drop-shadow(0 2px 3px #0008)}#cur.hit svg{transform:scale(.8)}
+.hov{outline:4px solid #ffd23c!important;outline-offset:2px}
+#qr{max-width:360px}#qr h2{font-size:28px}#qrc svg{width:min(260px,70vw);height:auto;display:block;margin:10px auto}#qr b.code{font:400 38px/1 Lalezar,sans-serif;letter-spacing:5px;direction:ltr;display:block;margin:6px 0;color:var(--red)}
+#qr p{margin:6px 0}
+/* لوحة اللمس على الموبايل */
+.pad{position:fixed;inset:0;background:var(--ink);display:grid;grid-template-rows:auto 1fr auto;gap:10px;padding:12px 12px calc(14px + env(safe-area-inset-bottom));touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pad header{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}.pad header b{font:400 24px/1 Lalezar,sans-serif}
+.pad header span{background:#fff;color:var(--ink);border-radius:8px;padding:4px 10px;font-size:15px}.pad header span.ok{background:var(--t0);color:#fff}
+.zone{display:grid;grid-template-columns:1fr 62px;gap:10px;direction:ltr}
+.zone div{border-radius:18px;display:grid;place-content:center;text-align:center;direction:rtl;touch-action:none}
+#tp{background:var(--red);font-size:18px;font-weight:700;padding:16px}#sc{background:#3a3032;font-size:15px;font-weight:700;align-content:space-between;padding:16px 0}#sc i{font-size:28px}
+.pad .hit{background:#fff;color:var(--red);font:400 34px/1 Lalezar,sans-serif;min-height:96px;border-radius:18px;touch-action:none}.pad .hit:active{background:#ffd9de}
+#ty{position:absolute;inset:64px 12px auto;background:#fff;color:var(--ink);border-radius:14px;padding:12px;display:grid;gap:8px;font-weight:700}#ty[hidden]{display:none}#ty input{border:2px solid var(--line);border-radius:10px;padding:12px;font-size:18px;width:100%;user-select:text;-webkit-user-select:text}#ty button{background:var(--t0);color:#fff;font-weight:700}
 </style>
 </head>
 <body>
 <main id="app"><div class="hero"><h1>مين قدّها؟</h1><p id="load">عم نجهّز الأسئلة…</p></div></main>
 <dialog id="dlg"><p id="dt"></p><div class="row"><button class="cta" id="dy">نعم</button><button class="ghost" id="dn">إلغاء</button></div></dialog>
+<dialog id="qr"><h2>الموبايل ماوس</h2><p>امسح الرمز بكاميرا الموبايل، وحرّك إصبعك لتتحكم بهالشاشة.</p><div id="qrc"></div><p>أو افتح اللعبة عالموبايل واكتب الرقم:</p><b class="code" id="qrn"></b><p id="qrs" role="status"></p><div class="row"><button class="cta" id="qrx">إغلاق</button></div></dialog>
+<div id="cur" popover="manual" hidden aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 2l16 10.5-7.2 1.2L16 21.5l-3.4 1.6-4-7.9L3 20z" fill="#ffd23c" stroke="#1b1516" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 {
+/* ===== الربط بين الشاشة والموبايل =====
+   كل جهاز عنده "حالة" بيحدّثها، والطرف الثاني بيستلم آخر حالة.
+   داخل Claude الربط عن طريق room، وعلى Render عن طريق WebSocket في server.js */
+const PAGE='https://claude.ai/artifact/RtpGAFtDsR3oawc1FWuPo4',inClaude=!!window.claude?.use;
+async function link(code,role,cb){
+  let state={role},send=()=>{};
+  const id=Math.random().toString(36).slice(2,10);state.id=id;
+  const other=s=>s&&typeof s==='object'&&typeof s.id==='string'&&s.role&&s.role!==role;
+  if(inClaude){
+    const room=await claude.use('room');if(!room)throw Error('no room');
+    const g=await room.join('pad-'+code);
+    g.onPeers(c=>{for(const p of c.left)if(other(p.presence))cb.left(p.presence.id);
+      for(const p of[...c.joined,...c.updated])if(p.kind==='viewer'&&other(p.presence))cb.state(p.presence)},()=>cb.conn(false));
+    g.onConnection(cb.conn);send=()=>g.presence(state).catch(()=>{});
+  }else{
+    let ws,t=0,wait=500;
+    const flush=()=>{t=0;if(ws?.readyState===1)ws.send(JSON.stringify(state))};
+    const open=()=>{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?code='+code+'&role='+role);
+      ws.onopen=()=>{wait=500;cb.conn(true);flush()};
+      ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.full)cb.full?.();else if(m.left)cb.left(m.left);else if(other(m))cb.state(m)}catch{}};
+      ws.onclose=()=>{cb.conn(false);setTimeout(open,wait=Math.min(wait*1.7,8000))}};
+    open();setInterval(flush,45000);send=()=>{t||=setTimeout(flush,25)};
+  }
+  const api={set(p){Object.assign(state,p);send()}};api.set({});return api;
+}
+const num=v=>Number.isFinite(v)?v:0;
+
+/* ===== الموبايل: لوحة اللمس ===== */
+async function startPad(code){
+  document.body.innerHTML=`<div class="pad"><header><b>مين قدّها؟</b><span id="ps" role="status">عم نوصل بالشاشة…</span></header>
+  <div class="zone"><div id="tp">حرّك إصبعك هون لتحرّك المؤشر<br>نقرة سريعة = كبسة</div><div id="sc"><i class="ph-fill ph-caret-up"></i>تمرير<i class="ph-fill ph-caret-down"></i></div></div>
+  <button class="hit" id="hb">كبسة</button>
+  <form id="ty" hidden><label for="ti">اكتب الاسم</label><input id="ti" maxlength="18" autocomplete="off"><button>تم</button></form></div>`;
+  const e=i=>document.getElementById(i);let x=0,y=0,c=0,s=0,n=0,net=null,scr=null,conn=false,fid='';
+  const stat=()=>{const ok=conn&&scr;e('ps').className=ok?'ok':'';e('ps').textContent=ok?'متصل بالشاشة':conn?'الشاشة مش ظاهرة، افتح اللعبة عليها':'عم نوصل بالشاشة…'};
+  const push=()=>net?.set({x:Math.round(x),y:Math.round(y),c,s:Math.round(s)});
+  const tap=()=>{c++;navigator.vibrate?.(12);push()};
+  const drag=(el,mv,tp)=>{const P=new Map();let moved=0,t0=0;
+    el.onpointerdown=v=>{v.preventDefault();el.setPointerCapture(v.pointerId);if(!P.size){moved=0;t0=Date.now()}P.set(v.pointerId,[v.clientX,v.clientY])};
+    el.onpointermove=v=>{const o=P.get(v.pointerId);if(!o)return;const dx=v.clientX-o[0],dy=v.clientY-o[1];P.set(v.pointerId,[v.clientX,v.clientY]);moved+=Math.hypot(dx,dy);if(moved<5)return;mv(dx,dy,P.size);push()};
+    el.onpointerup=v=>{P.delete(v.pointerId);if(tp&&!P.size&&moved<5&&Date.now()-t0<280)tap()};el.onpointercancel=v=>P.delete(v.pointerId)};
+  drag(e('tp'),(dx,dy,k)=>{if(k>1){s-=dy*1.5;return}const g=1+Math.min(2,Math.hypot(dx,dy)/10);x+=dx*g;y+=dy*g},true);
+  drag(e('sc'),(dx,dy)=>{s+=dy*4});
+  e('hb').onclick=tap;
+  e('ti').oninput=()=>net?.set({t:{n:++n,f:fid,v:e('ti').value}});
+  e('ty').onsubmit=v=>{v.preventDefault();e('ti').blur();e('ty').hidden=true};
+  const wake=()=>{navigator.wakeLock?.request('screen').catch(()=>{})};wake();document.addEventListener('visibilitychange',()=>document.hidden||wake());
+  try{net=await link(code,'pad',{conn:v=>{conn=v;if(!v)scr=null;stat()},left:i=>{if(scr===i){scr=null;stat()}},full:()=>{e('ps').textContent='في موبايلات كثيرة على هالشاشة'},
+    state:m=>{scr=m.id;stat();const f=m.f;const id=f&&typeof f.k==='string'?f.k+f.q:'';
+      if(id!==fid){fid=id;e('ty').hidden=!id;if(id){e('ti').value=String(f.v??'').slice(0,18)}}}});push()}
+  catch{e('ps').textContent='ما قدرنا نوصل. حدّث الصفحة وجرّب مرة ثانية'}
+}
+
+/* ===== الشاشة: المؤشر ===== */
+const mouse={net:null,pads:new Map(),x:innerWidth/2,y:innerHeight/2,hov:null,f:null,q:0,code:''};
+function topCur(){const k=document.getElementById('cur');if(!mouse.pads.size){k.hidden=true;try{k.hidePopover()}catch{}return}k.hidden=false;try{k.hidePopover()}catch{}try{k.showPopover()}catch{}}
+function under(){const t=document.elementFromPoint(mouse.x,mouse.y);return t?.closest('button,input,a,label')||null}
+function moveCur(){const k=document.getElementById('cur');k.style.transform=`translate(${mouse.x-5}px,${mouse.y-3}px)`;const u=under();if(u!==mouse.hov){mouse.hov?.classList.remove('hov');u?.classList.add('hov');mouse.hov=u}}
+function hitCur(){
+  const k=document.getElementById('cur');k.classList.add('hit');setTimeout(()=>k.classList.remove('hit'),120);
+  let u=under();if(u?.tagName==='LABEL')u=u.control||u;let f=null;
+  if(u?.tagName==='INPUT'){u.focus();f={k:u.id,v:u.value,q:++mouse.q}}else if(u&&!u.disabled)u.click();
+  if(f||mouse.f){mouse.f=f;mouse.net.set({f})}moveCur();
+}
+function padState(m){
+  const o=mouse.pads.get(m.id),now={x:num(m.x),y:num(m.y),c:num(m.c),s:num(m.s),n:num(m.t?.n)};mouse.pads.set(m.id,now);
+  if(!o){if(mouse.pads.size===1){mouse.x=innerWidth/2;mouse.y=innerHeight/2}topCur();moveCur();padStatus();const d=document.getElementById('qr');if(d.open)setTimeout(()=>d.close(),900);return}
+  const g=Math.min(2.6,Math.max(1,innerWidth/600));let ny=mouse.y+(now.y-o.y)*g,sc=(now.s-o.s)*Math.max(1,g*.7);
+  mouse.x=Math.min(innerWidth-4,Math.max(2,mouse.x+(now.x-o.x)*g));
+  if(ny>innerHeight-4){sc+=ny-innerHeight+4;ny=innerHeight-4}if(ny<2){sc+=ny-2;ny=2}mouse.y=ny;
+  if(sc)scrollBy(0,sc);moveCur();
+  if(now.n>o.n&&mouse.f&&m.t.f===mouse.f.k+mouse.f.q){const i=document.getElementById(mouse.f.k);if(i){i.value=String(m.t.v??'').slice(0,18);i.dispatchEvent(new Event('input',{bubbles:true}))}}
+  const k=now.c-o.c;if(k>0&&k<6)hitCur();
+}
+function padStatus(){const n=mouse.pads.size;document.getElementById('qrs').textContent=n?'الموبايل متصل':'بانتظار الموبايل…';document.querySelectorAll('[data-pad]').forEach(b=>b.textContent=n?'الموبايل متصل':'الموبايل ماوس')}
+async function openQR(){
+  const d=document.getElementById('qr'),st=document.getElementById('qrs');
+  if(!mouse.code){try{mouse.code=sessionStorage.getItem('qaddha-pad')||''}catch{}if(!/^\d{6}$/.test(mouse.code))mouse.code=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000);try{sessionStorage.setItem('qaddha-pad',mouse.code)}catch{}}
+  const url=(inClaude?PAGE:location.origin+location.pathname)+'#r-'+mouse.code;
+  document.getElementById('qrn').textContent=mouse.code;
+  try{const q=qrcode(0,'M');q.addData(url);q.make();document.getElementById('qrc').innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true})}catch{document.getElementById('qrc').textContent=''}
+  d.showModal();topCur();padStatus();await joinScreen(st);
+}
+async function joinScreen(st){
+  if(mouse.net||mouse.busy)return;mouse.busy=1;
+  try{mouse.net=await link(mouse.code,'screen',{conn:v=>{if(!v){mouse.pads.clear();topCur();padStatus()}},left:i=>{mouse.pads.delete(i);topCur();padStatus()},state:padState});mouse.net.set({f:null});try{sessionStorage.setItem('qaddha-on','1')}catch{}}
+  catch{if(st)st.textContent='الربط مش متاح هون. افتح اللعبة من رابطها مباشرة وإنت مسجّل دخول.'}
+  mouse.busy=0;
+}
+document.getElementById('qrx').onclick=()=>document.getElementById('qr').close();
 const GROUPS=[
 ['الأردن',[['jo_hist','تاريخ الأردن','castle-turret'],['jo_geo','جغرافيا الأردن','mountains'],['jo_tour','معالم الأردن','camera'],['jo_cul','تراث وأكل أردني','coffee'],['jo_dial','لهجة أردنية','chats-circle'],['jo_town','مدن وقرى الأردن','house-line'],['jo_sport','النشامى والرياضة','medal']]],
 ['دول وجغرافيا',[['capital','عواصم','buildings'],['flag','أعلام','flag'],['shape','خرائط الدول','map-trifold'],['cities','مدن العالم','city'],['land','معالم العالم','lighthouse'],['natgeo','جغرافيا عامة','globe-hemisphere-east'],['border','حدود الدول','signpost'],['bigger','مين أكبر؟','scales'],['currency','عملات','coins'],['dial','مفاتيح ونطاقات','phone-call']]],
@@ -122,7 +231,7 @@ const fresh=()=>({v:'home',names:['فريق النشامى','فريق الصقو
 const save=()=>store.set('qaddha-game',S);
 const markSeen=id=>{seen.add(id);store.set('qaddha-seen',[...seen])};
 
-function ask(t,fn){$('dt').textContent=t;$('dlg').showModal();$('dy').onclick=()=>{$('dlg').close();fn()};$('dn').onclick=()=>$('dlg').close()}
+function ask(t,fn){$('dt').textContent=t;$('dlg').showModal();topCur();$('dy').onclick=()=>{$('dlg').close();fn()};$('dn').onclick=()=>$('dlg').close()}
 function beep(){try{const a=beep.a||(beep.a=new(window.AudioContext||webkitAudioContext)()),o=a.createOscillator(),g=a.createGain();o.frequency.value=440;g.gain.setValueAtTime(.2,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.6);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.6)}catch{}}
 
 /* سحب سؤال جديد: غير المستعمل أولاً */
@@ -139,6 +248,7 @@ const usedIds=()=>Object.values(S.board).flat().map(x=>x.id);
 function render(){
   clearInterval(tick);save();
   ({home,pick,board,q:question,end})[S.v]();
+  app.querySelectorAll('[data-pad]').forEach(b=>b.onclick=openQR);padStatus();if(mouse.pads.size)moveCur();
 }
 function go(v){S.v=v;render();scrollTo(0,0)}
 
@@ -147,6 +257,8 @@ function home(){
   app.innerHTML=`<div class="hero"><h1>مين قدّها؟</h1><p>فريقين، ست فئات، و${Q.length.toLocaleString('en')} سؤال من البتراء لآخر الدنيا</p></div>
   <form class="panel" id="f"><div class="names">${[0,1].map(i=>`<label class="t${i}" for="n${i}">الفريق ${i?'الثاني':'الأول'}<input id="n${i}" maxlength="18" autocomplete="off" value="${esc(S.names[i])}"></label>`).join('')}</div>
   <button class="cta">${live?'لعبة جديدة':'اختاروا الفئات'}</button>${live?'<button type="button" class="cta" id="cont" style="margin-top:10px;background:var(--ink)">كمّلوا اللعبة الحالية</button>':''}</form>
+  <div class="panel"><h3 style="font-size:24px">تحكّم من الموبايل</h3><p style="margin:4px 0 10px">افتح اللعبة على شاشة كبيرة، وامسح رمز QR ليصير موبايلك ماوس لمس.</p><button class="cta" type="button" data-pad style="background:var(--t0)">الموبايل ماوس</button>
+  <form id="jf" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px"><input id="jc" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="رقم الشاشة" placeholder="معك رقم الشاشة؟" style="border:2px solid var(--line);border-radius:10px;padding:10px"><button style="background:var(--ink);color:#fff;font-weight:700;padding:0 16px">ادخل كماوس</button></form></div>
   <div class="panel"><h3 style="font-size:24px">كيف بنلعب؟</h3><ul class="how">
   <li>كل فريق بيختار سؤال بدوره. معه دقيقة يجاوب، وبعدها 30 ثانية للفريق الثاني.</li>
   <li>اكشفوا الجواب، واختاروا مين جاوب صح لتنحسب النقاط.</li>
@@ -154,6 +266,7 @@ function home(){
   <li><b>الحفرة:</b> قبل ما تختار السؤال. إذا جاوبت صح، بينخصم من الخصم قد ما كسبت.</li>
   <li><b>4 خيارات</b> و<b>جوابين:</b> بعد ما ينفتح السؤال.</li>
   <li>كل وسيلة مرة وحدة باللعبة لكل فريق.</li></ul></div>`;
+  $('jf').onsubmit=e=>{e.preventDefault();const c=$('jc').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');if(c.length===6)startPad(c);else{$('jc').value='';$('jc').placeholder='الرقم لازم يكون 6 خانات'}};
   for(const i of[0,1])$('n'+i).oninput=e=>{S.names[i]=e.target.value;save()};
   $('f').onsubmit=e=>{e.preventDefault();const st=()=>{const n=S.names.map((x,i)=>x.trim()||'الفريق '+(i?'الثاني':'الأول'));S=fresh();S.names=n;go('pick')};live?ask('بدك تنهي اللعبة الحالية وتبلش جديدة؟',st):st()};
   if($('cont'))$('cont').onclick=()=>go(S.cur?'q':'board');
@@ -161,7 +274,7 @@ function home(){
 
 function pick(){
   const n=S.sel.length;
-  app.innerHTML=`<div class="pick"><div class="top"><h2>اختاروا 6 فئات</h2><button class="ghost" id="bk">رجوع</button></div>
+  app.innerHTML=`<div class="pick"><div class="top"><h2>اختاروا 6 فئات</h2><div class="row"><button class="ghost" data-pad>الموبايل ماوس</button><button class="ghost" id="bk">رجوع</button></div></div>
   ${GROUPS.map(g=>`<section class="grp"><h3>${g[0]}</h3><div class="cats">${g[1].map(c=>`<button class="cat" data-c="${c[0]}" aria-pressed="${S.sel.includes(c[0])}"><i class="ph-fill ph-${c[2]}"></i>${c[1]}<small>${left(c[0])} سؤال</small></button>`).join('')}</div></section>`).join('')}
   <p class="row" style="margin-top:20px"><button class="ghost" id="rs">صفّروا الأسئلة المستعملة</button></p></div>
   <div class="bar"><b id="cnt"></b><div class="row"><button class="ghost" id="rnd">عشوائي</button><button class="cta" id="st">ابدأوا</button></div></div>`;
@@ -182,7 +295,7 @@ function teams(inQ){
 function bindAdj(){app.querySelectorAll('[data-adj]').forEach(b=>b.onclick=()=>{const[i,d]=b.dataset.adj.split(',').map(Number);S.score[i]+=d;b.closest('.team').querySelector('.big').textContent=S.score[i];save()})}
 
 function board(){
-  app.innerHTML=`<div class="top"><b>مين قدّها؟</b><div class="row"><button class="ghost" id="un" ${S.hist.length?'':'disabled'}>تراجع</button><button class="ghost" id="hm">خروج</button></div></div>
+  app.innerHTML=`<div class="top"><b>مين قدّها؟</b><div class="row"><button class="ghost" data-pad>الموبايل ماوس</button><button class="ghost" id="un" ${S.hist.length?'':'disabled'}>تراجع</button><button class="ghost" id="hm">خروج</button></div></div>
   ${teams()}<p class="turn">الدور على ${esc(S.names[S.turn])}${S.arm?'، ومفعّل '+LIFE.find(x=>x[0]===S.arm)[1]:''}</p>
   <div class="board">${S.sel.map(c=>`<section class="card"><h3><i class="ph-fill ph-${CAT[c][2]}"></i>${CAT[c][1]}</h3><div class="pts" >${S.board[c].map((x,i)=>`<button data-q="${c},${i}" class="${x.done?'w'+x.by:''}" ${x.done?'disabled':''}>${x.l*200}</button>`).join('')}</div></section>`).join('')}</div>`;
   bindAdj();
@@ -250,8 +363,13 @@ const start=d=>load().then(()=>{
   if(Object.values(S.board).flat().some(x=>!ID[x.id])||S.sel.some(c=>!CAT[c]))S=fresh();
   render();
 }).catch(e=>{console.error(e);app.innerHTML='<div class="hero"><h1>مين قدّها؟</h1></div><div class="msg">ما قدرنا نحمّل الأسئلة. تأكد من الإنترنت وجرّب مرة ثانية.<br><br><button class="ghost" id="rt">جرّب مرة ثانية</button></div>';$('rt').onclick=()=>location.reload()});
+const padCode=/^#r-(\d{6})$/.exec(location.hash)?.[1];
+if(padCode)startPad(padCode);else{
 window.claude?.hot?.snapshot?.(()=>({S}));
+try{const c=sessionStorage.getItem('qaddha-pad');if(c&&sessionStorage.getItem('qaddha-on')){mouse.code=c;joinScreen()}}catch{}
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});
+}
+addEventListener('hashchange',()=>{if(/^#r-\d{6}$/.test(location.hash))location.reload()});
 }
 </script>
 </body>
