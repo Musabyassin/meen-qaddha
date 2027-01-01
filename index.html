@@ -83,11 +83,7 @@ main{max-width:1180px;margin:auto;padding:16px 16px 40px}
 .ans{background:var(--soft);width:100%;border-radius:12px;padding:14px;animation:pop .25s}
 .ans small{color:var(--deep);font-weight:700;font-size:15px}
 @keyframes pop{from{transform:scale(.94);opacity:0}}
-.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:640px}.opts button{background:var(--soft);color:var(--ink);border-radius:10px;padding:12px 8px;font-weight:700;font-size:18px;line-height:1.4;overflow-wrap:anywhere}
-.opts button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:inset 0 0 0 3px var(--red)}
-.opts button.gone{opacity:.3;text-decoration:line-through}
-.opts button.right{background:var(--t0);color:#fff;opacity:1;text-decoration:none}
-.opts button.wrong{background:var(--red);color:#fff;opacity:1}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:640px}.opts div{background:var(--soft);border-radius:10px;padding:12px 8px;font-weight:700;font-size:18px}
 .note{background:var(--ink);color:#fff;border-radius:10px;padding:6px 14px;font-weight:700}
 .time{height:8px;background:var(--soft)}.time i{display:block;height:100%;background:var(--red);transition:width .25s linear}
 .acts{display:grid;gap:10px;max-width:640px;margin:auto}
@@ -116,7 +112,7 @@ const GROUPS=[
 ['ترفيه وحياة',[['movies','أفلام ومسلسلات','film-slate'],['cartoon','كرتون وأنمي','television'],['foodall','أكل وطبخ','cooking-pot'],['company','ماركات وسيارات','car']]],
 ['رياضة',[['football','كرة قدم','soccer-ball'],['worldcup','كأس العالم','trophy'],['cups','بطولات القارات','crown'],['sport','رياضات وأولمبياد','basketball'],['wcres','نتائج كأس العالم','clipboard-text'],['afcres','نتائج آسيا وأفريقيا','clipboard'],['eurres','نتائج يورو وكوبا','ranking']]]];
 const CAT={};for(const g of GROUPS)for(const c of g[1])CAT[c[0]]=c;
-const LIFE=[['dbl','دبل النقاط'],['pit','الحفرة'],['half','احذف خيارين'],['two','جوابين']];
+const LIFE=[['dbl','دبل النقاط'],['pit','الحفرة'],['opt','4 خيارات'],['two','جوابين']];
 const $=i=>document.getElementById(i),app=$('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -153,10 +149,10 @@ function home(){
   <button class="cta">${live?'لعبة جديدة':'اختاروا الفئات'}</button>${live?'<button type="button" class="cta" id="cont" style="margin-top:10px;background:var(--ink)">كمّلوا اللعبة الحالية</button>':''}</form>
   <div class="panel"><h3 style="font-size:24px">كيف بنلعب؟</h3><ul class="how">
   <li>كل فريق بيختار سؤال بدوره. معه دقيقة يجاوب، وبعدها 30 ثانية للفريق الثاني.</li>
-  <li>كل سؤال معه 4 خيارات. اضغطوا الخيار اللي اخترتوه، وبعدها اكشفوا الجواب واختاروا مين جاوب صح لتنحسب النقاط.</li>
+  <li>اكشفوا الجواب، واختاروا مين جاوب صح لتنحسب النقاط.</li>
   <li><b>دبل النقاط:</b> قبل ما تختار السؤال، وبتتضاعف نقاطك.</li>
   <li><b>الحفرة:</b> قبل ما تختار السؤال. إذا جاوبت صح، بينخصم من الخصم قد ما كسبت.</li>
-  <li><b>احذف خيارين</b> و<b>جوابين:</b> بعد ما ينفتح السؤال.</li>
+  <li><b>4 خيارات</b> و<b>جوابين:</b> بعد ما ينفتح السؤال.</li>
   <li>كل وسيلة مرة وحدة باللعبة لكل فريق.</li></ul></div>`;
   for(const i of[0,1])$('n'+i).oninput=e=>{S.names[i]=e.target.value;save()};
   $('f').onsubmit=e=>{e.preventDefault();const st=()=>{const n=S.names.map((x,i)=>x.trim()||'الفريق '+(i?'الثاني':'الأول'));S=fresh();S.names=n;go('pick')};live?ask('بدك تنهي اللعبة الحالية وتبلش جديدة؟',st):st()};
@@ -181,7 +177,7 @@ function pick(){
 function teams(inQ){
   return `<div class="teams">${[0,1].map(i=>`<section class="team t${i} ${S.turn===i&&!S.over?'on':''}"><header><span>${esc(S.names[i])}</span></header>
   <div class="big">${S.score[i]}</div>${inQ?`<div class="score"><button data-adj="${i},100" aria-label="زيادة 100">+100</button><button data-adj="${i},-100" aria-label="إنقاص 100">−100</button></div>`:""}
-  ${inQ?'':`<div class="life">${LIFE.map(([k,t])=>`<button data-l="${i},${k}" class="${S.life[i][k]?'used':''}" aria-pressed="${S.turn===i&&S.arm===k}" ${S.life[i][k]||S.turn!==i||k==='half'||k==='two'?'disabled':''}>${t}</button>`).join('')}</div>`}</section>`).join('')}</div>`;
+  ${inQ?'':`<div class="life">${LIFE.map(([k,t])=>`<button data-l="${i},${k}" class="${S.life[i][k]?'used':''}" aria-pressed="${S.turn===i&&S.arm===k}" ${S.life[i][k]||S.turn!==i||k==='opt'||k==='two'?'disabled':''}>${t}</button>`).join('')}</div>`}</section>`).join('')}</div>`;
 }
 function bindAdj(){app.querySelectorAll('[data-adj]').forEach(b=>b.onclick=()=>{const[i,d]=b.dataset.adj.split(',').map(Number);S.score[i]+=d;b.closest('.team').querySelector('.big').textContent=S.score[i];save()})}
 
@@ -197,48 +193,36 @@ function board(){
 }
 
 const pts=()=>S.board[S.cur.c][S.cur.i].l*200;
-const first=a=>String(a).split('\n')[0].trim();
-/* 4 خيارات لكل سؤال: من مجموعة الخيارات إن وجدت، وإلا من إجابات نفس الفئة والمستوى */
 function makeOpts(q){
-  const ans=first(q[4]),ok=a=>a&&a!==ans&&!a.includes(ans)&&!ans.includes(a);
-  const clean=list=>[...new Set(list.map(x=>first(x[4])))].filter(ok);
-  const near=list=>shuf(clean(list).sort((a,b)=>Math.abs(a.length-ans.length)-Math.abs(b.length-ans.length)).slice(0,15));
-  const sources=[()=>shuf(clean((POOL[q[5]]||[]).filter(x=>x[2]===q[2]))),()=>shuf(clean(POOL[q[5]]||[])),
-    ()=>near((BY[q[1]]||[]).filter(x=>x[2]===q[2])),()=>near(BY[q[1]]||[]),()=>near(Q)],o=[];
-  for(const src of sources){
-    for(const a of src())if(o.length<3&&!o.includes(a)&&!o.some(b=>a.includes(b)||b.includes(a)))o.push(a);
-    if(o.length===3)break;
-  }
-  return shuf([...o,ans]);
+  const ok=a=>!a.includes(q[4])&&!q[4].includes(a),near=shuf([...new Set(POOL[q[5]].filter(x=>x[2]===q[2]).map(x=>x[4]))].filter(ok)),far=shuf([...new Set(POOL[q[5]].map(x=>x[4]))].filter(a=>ok(a)&&!near.includes(a))),o=[];
+  for(const a of[...near,...far])if(o.length<3&&!o.some(b=>a.includes(b)||b.includes(a)))o.push(a);
+  return shuf([...o,q[4]]);
 }
-const halfGone=(opts,q)=>shuf(opts.map((o,i)=>i).filter(i=>first(opts[i])!==first(q[4]))).slice(0,2);
 function pic(q){
   if(!q[6].includes(':'))return'';const[k,c]=q[6].split(':');
   return k==='f'?`<img alt="العلم المطلوب" src="data:image/svg+xml,${encodeURIComponent(FL[c])}">`:`<svg viewBox="0 0 200 200" role="img" aria-label="خريطة الدولة المطلوبة"><path fill-rule="evenodd" d="${esc(SH[c])}"/></svg>`;
 }
 function question(){
-  const C=S.cur,cell=S.board[C.c][C.i],q=ID[cell.id],me=S.turn,L=S.life[me],qu=q[6]==='q'?' quran':'';
-  if(!C.opts||C.opts.length<4){C.opts=makeOpts(q);if(C.half)C.gone=halfGone(C.opts,q);save()}
+  const C=S.cur,cell=S.board[C.c][C.i],q=ID[cell.id],me=S.turn,L=S.life[me],canOpt=q[5]&&new Set(POOL[q[5]].map(x=>x[4])).size>=4,qu=q[6]==='q'?' quran':'';
   const note=[C.arm==='dbl'&&'دبل النقاط',C.arm==='pit'&&'الحفرة',C.two&&'مسموح جوابين'].filter(Boolean).join('، ');
   const[qa,...qr]=q[3].split('\n');
   app.innerHTML=`<article class="q"><div class="qh t${C.who}"><span>${CAT[C.c][1]}</span><span id="sec" class="big"></span><span class="big">${pts()}</span></div><div class="time"><i id="tb"></i></div>
   <div class="qb">${note?`<div class="note">${esc(S.names[me])}: ${note}</div>`:''}<p class="qt">${esc(qa)}</p>${qr.length?`<p class="qt${qu}">${esc(qr.join('\n'))}</p>`:''}${pic(q)}
-  <div class="opts">${C.opts.map((o,i)=>{const gone=C.gone?.includes(i),right=C.show&&first(o)===first(q[4]);return `<button type="button" data-o="${i}" class="${gone?'gone':''}${right?' right':C.show&&C.pick===i?' wrong':''}" aria-pressed="${C.pick===i}" ${gone||C.show?'disabled':''}>${esc(first(o))}</button>`}).join('')}</div>
+  ${C.opts?`<div class="opts">${C.opts.map(o=>`<div>${esc(o)}</div>`).join('')}</div>`:''}
   ${C.show?`<div class="ans"><small>الجواب</small><p class="qt${q[1]==='ayah'?qu:''}">${esc(q[4].split('\n')[0])}</p>${q[4].includes('\n')?`<p style="margin:6px 0 0;font-weight:700">${esc(q[4].split('\n')[1])}</p>`:''}</div>`:''}</div></article>
   <div class="acts">${C.show?`<p>مين جاوب صح؟</p><div class="two"><button class="t0" data-w="0">${esc(S.names[0])}</button><button class="t1" data-w="1">${esc(S.names[1])}</button></div><button class="pl" data-w="2">ولا حدا</button>`
-  :`<button class="t1" id="sh">اكشفوا الجواب</button><div class="two"><button class="pl" id="lh" ${L.half||C.gone?'disabled':''}>احذف خيارين</button><button class="pl" id="lt" ${L.two?'disabled':''}>جوابين</button><button class="pl" id="sw">حوّلوا الدور</button><button class="pl" id="ch">بدّلوا السؤال</button></div>`}</div>
+  :`<button class="t1" id="sh">اكشفوا الجواب</button><div class="two"><button class="pl" id="lo" ${L.opt||!canOpt||C.opts?'disabled':''}>${canOpt?'4 خيارات':'ما إله خيارات'}</button><button class="pl" id="lt" ${L.two?'disabled':''}>جوابين</button><button class="pl" id="sw">حوّلوا الدور</button><button class="pl" id="ch">بدّلوا السؤال</button></div>`}</div>
   <div style="max-width:640px;margin:16px auto 0">${teams(1)}</div>`;
   bindAdj();
   const t=()=>{if(C.show){$('sec').textContent='';$('tb').style.width=0;return}
     const r=Math.max(0,(C.end-Date.now())/1000);$('sec').textContent=Math.ceil(r);$('tb').style.width=r/C.len*100+'%';
     if(r<=0){clearInterval(tick);beep();if(C.who===me)swap();else $('sec').textContent='خلص'}};
-  const swap=()=>{C.who=1-C.who;C.pick=null;C.len=30;C.end=Date.now()+30000;render()};
+  const swap=()=>{C.who=1-C.who;C.len=30;C.end=Date.now()+30000;render()};
   t();if(!C.show)tick=setInterval(t,250);
   const on=(i,f)=>{if($(i))$(i).onclick=f};
   on('sh',()=>{C.show=1;render()});on('sw',swap);
-  app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{C.pick=+b.dataset.o;render()});
-  on('lh',()=>{L.half=1;C.half=1;C.gone=halfGone(C.opts,q);if(C.gone.includes(C.pick))C.pick=null;render()});on('lt',()=>{L.two=1;C.two=1;render()});
-  on('ch',()=>{const id=draw(C.c,cell.l,usedIds());if(id){cell.id=id;markSeen(id);const nq=ID[id];C.opts=makeOpts(nq);C.pick=null;C.gone=C.half?halfGone(C.opts,nq):null;C.who=me;C.len=60;C.end=Date.now()+60000;render()}});
+  on('lo',()=>{L.opt=1;C.opts=makeOpts(q);render()});on('lt',()=>{L.two=1;C.two=1;render()});
+  on('ch',()=>{const id=draw(C.c,cell.l,usedIds());if(id){cell.id=id;markSeen(id);C.opts=null;C.who=me;C.len=60;C.end=Date.now()+60000;render()}});
   app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{
     const w=+b.dataset.w,h=S.hist;S.hist=[];const snap=JSON.stringify(S);S.hist=h;h.push(snap);if(h.length>12)h.shift();
     let p=pts();if(w<2){if(w===me&&C.arm==='dbl')p*=2;S.score[w]+=p;if(w===me&&C.arm==='pit')S.score[1-w]-=p}
